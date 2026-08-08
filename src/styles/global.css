@@ -1,0 +1,500 @@
+/* Tailwind v4: single import wires base, components, and utilities.
+   Config lives here in CSS (@theme), not a tailwind.config.js. */
+@import "tailwindcss";
+
+/* ---------------------------------------------------------------------------
+   Design tokens, exposed to Tailwind utilities (bg-navy, text-orange, …)
+   AND as plain CSS variables for direct var() use in component styles.
+   --------------------------------------------------------------------------- */
+@theme {
+  --color-navy: #1f2d4f;
+  --color-navy-deep: #182238;
+  --color-orange: #e97b36;
+  --color-orange-dark: #d86a28;
+  --color-peach: #fce9dc;
+  --color-bg-light: #f4f5f7;
+  --color-card: #ffffff;
+  --color-text: #5b6472;
+  --color-text-strong: #1f2d4f;
+  --color-green: #2ba66a;
+  --color-line: #e7e9ee;
+
+  /* Self-hosted via Fontsource (imported in Layout.astro). The variable Inter
+     package registers the family name "Inter Variable"; Fredoka stays "Fredoka". */
+  --font-display: "Fredoka", "Baloo 2", ui-rounded, "Segoe UI", system-ui, sans-serif;
+  --font-sans: "Inter Variable", "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  /* Separate from --font-display (Fredoka) so registering it doesn't change
+     every h1-h4 sitewide. Hero H1 only for now; reusable later via font-hero.
+     Named for its role, not the font, since the hero face has changed twice
+     already (Plus Jakarta Sans -> Sora -> Montserrat) and may again. */
+  --font-hero: "Montserrat", ui-sans-serif, system-ui, sans-serif;
+
+  --radius-card: 16px;
+}
+
+/* Exact CLAUDE.md variable names for direct var() use. */
+:root {
+  --navy: #1f2d4f;
+  --navy-deep: #182238;
+  --orange: #e97b36;
+  --orange-dark: #d86a28;
+  --peach: #fce9dc;
+  --bg-light: #f4f5f7;
+  --card: #ffffff;
+  --text: #5b6472;
+  --text-strong: #1f2d4f;
+  --green: #2ba66a;
+  --line: #e7e9ee;
+  /* Dark gold rather than a bright yellow: bright yellow (e.g. #eab308) fails
+     WCAG AA text contrast on white. This shade still reads as "yellow". */
+  --yellow: #854d0e;
+  --yellow-soft: #fde68a;
+}
+
+/* ---------------------------------------------------------------------------
+   Fonts are SELF-HOSTED via Fontsource and imported in Layout.astro
+   (@fontsource-variable/inter for body, @fontsource/fredoka for headings).
+   Fontsource ships the woff2 files and @font-face rules with font-display: swap,
+   so nothing is hotlinked to Google Fonts.
+   --------------------------------------------------------------------------- */
+
+/* ---------------------------------------------------------------------------
+   Base
+   --------------------------------------------------------------------------- */
+html {
+  scroll-behavior: smooth;
+  /* offset in-page anchors so the sticky header doesn't cover headings */
+  scroll-padding-top: 90px;
+}
+
+/* Reserve space for the fixed mobile bottom call bar so it never covers the
+   last bit of page content or the footer. Matches the bar's own breakpoint
+   (md:hidden) so desktop, which has no bar, gets no extra padding. */
+@media (max-width: 767px) {
+  body {
+    padding-bottom: calc(52px + env(safe-area-inset-bottom));
+  }
+}
+
+/* Tailwind emits its utilities inside CSS cascade layers, where a layered
+   rule always loses to an unlayered one regardless of specificity. Without
+   `@layer base` here, this plain element selector would beat utilities like
+   `text-white` on every heading (e.g. the hero H1, the CTA band H2). */
+@layer base {
+  body {
+    font-family: var(--font-sans);
+    color: var(--text);
+    background: var(--card);
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    font-family: var(--font-display);
+    color: var(--text-strong);
+    font-weight: 600;
+    line-height: 1.12;
+  }
+}
+
+/* Accessible focus, never a bare outline:none. */
+:focus-visible {
+  outline: 3px solid var(--orange);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+/* ---------------------------------------------------------------------------
+   Reusable primitives
+   --------------------------------------------------------------------------- */
+.container-x {
+  width: 100%;
+  max-width: 1180px;
+  margin-inline: auto;
+  padding-inline: 20px;
+}
+
+/* Vertical section rhythm: ~56px mobile / ~96px desktop. */
+.section-y {
+  padding-block: 56px;
+}
+@media (min-width: 768px) {
+  .section-y {
+    padding-block: 96px;
+  }
+}
+
+/* Small orange uppercase letter-spaced label above each section heading. */
+.eyebrow {
+  display: inline-block;
+  color: var(--orange);
+  font-weight: 700;
+  font-size: 0.8125rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+/* Pill buttons. */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  border-radius: 999px;
+  font-weight: 600;
+  font-family: var(--font-sans);
+  padding: 0.875rem 1.5rem;
+  min-height: 48px; /* comfortably above the 24px tap-target minimum */
+  line-height: 1;
+  transition: background-color 0.18s ease, color 0.18s ease, box-shadow 0.22s ease,
+    transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+  cursor: pointer;
+  text-decoration: none;
+}
+/* Shared lift on hover, settle on press. */
+.btn:hover {
+  transform: translateY(-2px);
+}
+.btn:active {
+  transform: translateY(0);
+}
+.btn-primary {
+  background: var(--orange);
+  color: #fff;
+  box-shadow: 0 8px 20px -8px rgba(233, 123, 54, 0.6);
+}
+.btn-primary:hover {
+  background: var(--orange-dark);
+  box-shadow: 0 16px 28px -10px rgba(233, 123, 54, 0.7);
+}
+.btn-outline {
+  background: transparent;
+  color: #fff;
+  border: 2px solid rgba(255, 255, 255, 0.55);
+}
+.btn-outline:hover {
+  border-color: #fff;
+  background: rgba(255, 255, 255, 0.08);
+}
+.btn-outline-navy {
+  background: transparent;
+  color: var(--navy);
+  border: 2px solid var(--line);
+}
+.btn-outline-navy:hover {
+  border-color: var(--navy);
+  box-shadow: 0 14px 28px -16px rgba(31, 45, 79, 0.5);
+}
+
+/* Card. */
+.card {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  box-shadow: 0 1px 2px rgba(31, 45, 79, 0.04), 0 10px 30px -18px rgba(31, 45, 79, 0.25);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+/* Shared text/select/textarea styling for every form on the site
+   (AppointmentForm, HeroCallbackForm), so they can't drift apart. */
+.form-input {
+  width: 100%;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 0.7rem 0.85rem;
+  font: inherit;
+  color: var(--text-strong);
+  background: #fff;
+  min-height: 46px;
+}
+.form-input:focus-visible {
+  outline: 3px solid var(--orange);
+  outline-offset: 1px;
+  border-color: var(--orange);
+}
+
+/* Peach icon chip. */
+.icon-chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 56px;
+  height: 56px;
+  border-radius: 14px;
+  background: var(--peach);
+  color: var(--orange-dark);
+}
+
+/* ---------------------------------------------------------------------------
+   Services grid: richer hover. Lift, warm tint, a growing orange top accent,
+   an icon chip that fills with orange and pops, and an arrow that slides.
+   --------------------------------------------------------------------------- */
+.service-card {
+  position: relative;
+  overflow: hidden;
+  transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.32s ease, border-color 0.32s ease, background 0.32s ease;
+}
+/* Growing orange accent bar along the top edge. */
+.service-card::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 3px;
+  background: var(--orange);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.service-card:hover,
+.service-card:focus-visible {
+  transform: translateY(-6px);
+  border-color: var(--orange);
+  background: linear-gradient(165deg, #fffaf6 0%, #fdeee2 100%);
+  box-shadow: 0 20px 42px -18px rgba(233, 123, 54, 0.55);
+}
+.service-card:hover::before,
+.service-card:focus-visible::before {
+  transform: scaleX(1);
+}
+
+/* Icon chip fills with orange and gives a playful pop. */
+.service-card .icon-chip,
+.lift-card .icon-chip {
+  transition: background-color 0.3s ease, color 0.3s ease,
+    transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.service-card:hover .icon-chip,
+.service-card:focus-visible .icon-chip,
+.lift-card:hover .icon-chip,
+.lift-card:focus-within .icon-chip {
+  background: var(--orange);
+  color: #fff;
+  transform: scale(1.08) rotate(-4deg);
+}
+/* Alternating cards pop the other way for a livelier, less uniform grid. */
+.service-card.tilt-right:hover .icon-chip,
+.service-card.tilt-right:focus-visible .icon-chip {
+  transform: scale(1.08) rotate(4deg);
+}
+
+/* "Book this service" arrow slides forward on hover. */
+.book-cta svg {
+  transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.service-card:hover .book-cta svg,
+.service-card:focus-visible .book-cta svg {
+  transform: translateX(5px);
+}
+
+/* ---------------------------------------------------------------------------
+   FAQ accordion: native <details> styled as cards, zero JS. The chevron rotates
+   on open; that transition is neutralized by the reduced-motion block below.
+   --------------------------------------------------------------------------- */
+.faq {
+  padding: 0;
+  overflow: hidden;
+}
+.faq-summary {
+  list-style: none;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1rem 1.25rem;
+  font-family: var(--font-display);
+  font-weight: 600;
+  color: var(--text-strong);
+}
+/* Hide the default disclosure triangle (WebKit and the standard marker). */
+.faq-summary::-webkit-details-marker {
+  display: none;
+}
+.faq[open] .faq-summary {
+  color: var(--orange-dark);
+}
+.faq-chevron {
+  flex: none;
+  color: var(--orange-dark);
+  transition: transform 0.25s ease;
+}
+.faq[open] .faq-chevron {
+  transform: rotate(180deg);
+}
+.faq-a {
+  padding: 0 1.25rem 1.2rem;
+  color: var(--text);
+  line-height: 1.6;
+}
+
+/* ---------------------------------------------------------------------------
+   Sitewide motion: shared "lift" cards, animated nav underline, a gently
+   bobbing scroll cue, a logo pop, and a pulsing floating call button.
+   All of this is neutralized by the reduced-motion block further down.
+   --------------------------------------------------------------------------- */
+
+/* Lift card: soft rise + warm shadow on hover. Used by the Why and review cards. */
+.lift-card {
+  transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.32s ease, border-color 0.32s ease;
+}
+.lift-card:hover,
+.lift-card:focus-within {
+  transform: translateY(-5px);
+  border-color: var(--orange);
+  box-shadow: 0 20px 42px -20px rgba(233, 123, 54, 0.45);
+}
+
+/* Animated underline that grows from the left for nav + footer links. */
+.nav-link {
+  position: relative;
+}
+.nav-link::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -4px;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--orange);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.nav-link:hover::after,
+.nav-link:focus-visible::after {
+  transform: scaleX(1);
+}
+
+/* Header logo mark gives a small spring on logo hover. */
+.logo-mark {
+  transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+a:hover > .logo-mark {
+  transform: scale(1.06) rotate(-3deg);
+}
+
+/* Hero scroll cue: gentle continuous bob inviting the user to scroll. */
+@keyframes scroll-bob {
+  0%,
+  100% {
+    transform: translate(-50%, 0);
+  }
+  50% {
+    transform: translate(-50%, 6px);
+  }
+}
+.scroll-cue {
+  animation: scroll-bob 1.8s ease-in-out infinite;
+}
+
+/* ---------------------------------------------------------------------------
+   Tire-season note (Saturday row, Hours table): "tire season" is an inline
+   disclosure toggle with a highlighter-style hover fill, expanding in place
+   to explain the seasonal hours. Neutralized by the reduced-motion block
+   below, same as everything else on the page.
+   --------------------------------------------------------------------------- */
+.tire-season-word {
+  position: relative;
+  /* Contains the ::before's z-index to this element, so the highlight can't
+     get sorted behind an ancestor's background (e.g. the white card). */
+  isolation: isolate;
+  display: inline;
+  border: none;
+  background: none;
+  padding: 0 2px;
+  margin: 0 -2px;
+  font: inherit;
+  font-weight: 600;
+  color: var(--yellow);
+  text-decoration: underline;
+  text-decoration-color: var(--yellow);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.tire-season-word::before {
+  content: "";
+  position: absolute;
+  inset: 1px -2px;
+  z-index: -1;
+  border-radius: 4px;
+  background: var(--yellow-soft);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.tire-season-word:hover::before,
+.tire-season-word:focus-visible::before {
+  transform: scaleX(1);
+}
+
+/* Grid-rows trick for a smooth height transition on variable content. */
+.tire-season-detail {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 0.3s ease;
+}
+.tire-season-detail.is-open {
+  grid-template-rows: 1fr;
+}
+.tire-season-detail > div {
+  overflow: hidden;
+}
+
+/* ---------------------------------------------------------------------------
+   Reviews marquee: continuous right-to-left scroll, paused on hover/focus.
+   Cards use margin (not gap) so translateX(-50%) lands exactly one set over.
+   --------------------------------------------------------------------------- */
+@keyframes marquee {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+.marquee-track {
+  animation: marquee linear infinite;
+}
+.marquee-track:hover,
+.marquee-track:focus-within {
+  animation-play-state: paused;
+}
+.marquee-fade {
+  -webkit-mask-image: linear-gradient(to right, transparent, black 4%, black 96%, transparent);
+  mask-image: linear-gradient(to right, transparent, black 4%, black 96%, transparent);
+}
+
+/* On mobile the carousel stays within the container. On large screens it
+   breaks out slightly to fill more viewport width. */
+.carousel-wrap {
+  width: 100%;
+}
+@media (min-width: 1024px) {
+  .carousel-wrap {
+    width: calc(100vw - 320px);
+    margin-inline: calc(50% - 50vw + 160px);
+  }
+}
+
+/* ---------------------------------------------------------------------------
+   Motion: every animation must be disabled under reduced-motion.
+   --------------------------------------------------------------------------- */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
+}

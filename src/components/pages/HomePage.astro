@@ -1,0 +1,477 @@
+---
+import { Image, getImage } from "astro:assets";
+import Layout from "../../layouts/Layout.astro";
+import Section from "../Section.astro";
+import ServiceIcon from "../ServiceIcon.astro";
+import Reveal from "../Reveal.tsx";
+import AppointmentForm from "../AppointmentForm.tsx";
+import HeroCallbackForm from "../HeroCallbackForm.tsx";
+import MiniCta from "../MiniCta.astro";
+import ReviewsCarousel from "../ReviewsCarousel.tsx";
+import HoursTable from "../HoursTable.tsx";
+import heroImage from "../../assets/hero.jpg";
+// LCP preload target: the hero H1 renders at weight 800 first, so that's the
+// only Montserrat file worth front-loading (others lazy-fetch on use).
+import montserrat800Woff2 from "@fontsource/montserrat/files/montserrat-latin-800-normal.woff2?url";
+import { BUSINESS, isOpenNow, openStatus } from "../../data/site";
+import { en } from "../../i18n/en";
+import { fr } from "../../i18n/fr";
+import { fmt, formatTime, type Locale } from "../../i18n/utils";
+
+interface Props {
+  lang: Locale;
+}
+const { lang } = Astro.props;
+const dict = lang === "fr" ? fr : en;
+
+// "Beaconsfield" appears literally in both languages' hero line (it's a
+// place name, never translated), so split around it to give it the orange
+// accent without needing a separate dictionary key.
+const [heroLine2Before, heroLine2After] = dict.hero.h1Line2.split("Beaconsfield");
+
+const openNow = isOpenNow();
+const status = openStatus();
+const closesAt = status.closesAtMinutes !== null ? formatTime(status.closesAtMinutes, lang) : null;
+
+// GBP place page (distinct from BUSINESS.mapDirectionsUrl, which is the
+// turn-by-turn directions link used by "Get Directions" in the contact card).
+const gbpPlaceUrl =
+  "https://www.google.com/maps/place/Allancroft/@45.4332922,-73.8560632,17z/data=!3m1!4b1!4m6!3m5!1s0x41aacc4c03505377:0x514178b19ba9a0fa!8m2!3d45.4332922!4d-73.8560632!16s%2Fg%2F1td2m30b";
+
+const title = dict.meta.homeTitle;
+const description = fmt(dict.meta.homeDescription, { phone: BUSINESS.phone.display });
+
+// FAQPage schema, built from this locale's own Q&A so the visible text and
+// the schema can never drift apart or mismatch between languages.
+const faqSchema = {
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  inLanguage: lang,
+  mainEntity: dict.faq.items.map((f) => ({
+    "@type": "Question",
+    name: f.q,
+    acceptedAnswer: { "@type": "Answer", text: f.a },
+  })),
+};
+
+// Preloaded so the hero photo (the page's LCP element) doesn't wait on
+// discovery; must match the <Image> props below exactly or it preloads a
+// different generated file than the one actually used.
+const preloadedHero = await getImage({ src: heroImage, format: "webp", quality: 80 });
+---
+
+<Layout lang={lang} path="" title={title} description={description}>
+  <link rel="preload" as="image" type="image/webp" href={preloadedHero.src} slot="head" />
+  <link rel="preload" as="font" type="font/woff2" href={montserrat800Woff2} crossorigin slot="head" />
+
+  <span id="top"></span>
+
+  <!-- ============================ HERO ============================ -->
+  <section id="hero" class="relative flex min-h-[100svh] flex-col justify-center overflow-hidden bg-[var(--navy)] text-white">
+    <Image
+      src={heroImage}
+      alt=""
+      aria-hidden="true"
+      format="webp"
+      quality={80}
+      class="absolute inset-0 h-full w-full object-cover"
+      loading="eager"
+      fetchpriority="high"
+    />
+    <div
+      class="absolute inset-0"
+      style="background: linear-gradient(120deg, rgba(24,34,56,0.94) 0%, rgba(31,45,79,0.82) 55%, rgba(31,45,79,0.6) 100%);"
+      aria-hidden="true"
+    >
+    </div>
+
+    <div class="container-x relative py-20">
+      <div class="grid items-center gap-10 lg:grid-cols-2 lg:gap-14 xl:gap-20">
+        <div class="max-w-2xl lg:max-w-3xl">
+          <a
+            href={BUSINESS.gbpReviewUrl}
+            target="_blank"
+            rel="noopener"
+            class="inline-flex items-center gap-2 rounded-full bg-white/10 px-3.5 py-1.5 text-sm font-medium text-white ring-1 ring-white/20 transition hover:-translate-y-0.5 hover:bg-white/15 lg:px-4 lg:py-2 lg:text-base"
+          >
+            <span class="text-[var(--orange)]">★</span>
+            <span>{BUSINESS.rating.value} {fmt(dict.hero.ratingSuffix, { count: BUSINESS.rating.count })}</span>
+          </a>
+
+          <h1 class="mt-5 text-4xl font-hero font-extrabold leading-[1.1] tracking-[-0.02em] text-white sm:text-5xl md:text-6xl lg:mt-7 lg:text-7xl">
+            {dict.hero.h1Line1}<br />{heroLine2Before}<span class="text-[var(--orange)]">Beaconsfield</span>{heroLine2After}
+          </h1>
+
+          <p class="mt-5 max-w-xl text-lg text-white/80 lg:mt-6 lg:max-w-2xl lg:text-xl">
+            {dict.hero.subhead}
+          </p>
+
+          <div class="mt-8 lg:mt-10">
+            <a href={BUSINESS.phone.href} class="btn btn-primary lg:!min-h-14 lg:!px-9 lg:!text-lg">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true" class="lg:h-5 lg:w-5">
+                <path d="M6.6 10.8a15.5 15.5 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.58 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.46.58 3.6a1 1 0 0 1-.25 1l-2.23 2.2Z" fill="currentColor"></path>
+              </svg>
+              {dict.header.call} {BUSINESS.phone.display}
+            </a>
+          </div>
+
+          <div class="mt-7 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[10px] md:text-sm text-white/75 lg:mt-8 lg:text-base">
+            <span class="inline-flex items-center gap-2 whitespace-nowrap">
+              <span
+                id="hero-status-dot"
+                class="inline-block h-2.5 w-2.5 rounded-full lg:h-3 lg:w-3"
+                style={`background: ${openNow ? "var(--green)" : "#9aa3b2"};`}
+                aria-hidden="true"></span>
+              <span id="hero-status-text">{openNow ? dict.hero.openNow : dict.hero.closedNow}</span>
+            </span>
+            <span class="text-white/40">•</span>
+            <span class="whitespace-nowrap">{dict.hero.servingLine}</span>
+          </div>
+        </div>
+
+        <div class="lg:w-full lg:max-w-sm lg:justify-self-end xl:max-w-md">
+          <HeroCallbackForm client:load lang={lang} />
+        </div>
+      </div>
+    </div>
+
+    <!-- scroll cue -->
+    <a
+      href="#services"
+      aria-label={dict.hero.scrollAria}
+      class="scroll-cue absolute bottom-5 left-1/2 hidden text-white/60 transition hover:text-white sm:block"
+    >
+      <svg width="26" height="26" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <path d="M7 10l5 5 5-5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+      </svg>
+    </a>
+  </section>
+
+  <!-- ============================ SERVICES ============================ -->
+  <Section
+    id="services"
+    eyebrow={dict.services.eyebrow}
+    title={dict.services.title}
+    subtitle={dict.services.subtitle}
+  >
+    <ul class="mt-12 grid list-none gap-6 sm:grid-cols-2 lg:grid-cols-4">
+      {
+        dict.services.list.map((service, i) => (
+          <Reveal as="li" delay={(i % 4) * 0.08} client:visible>
+            <a
+              href="#book"
+              data-book-service={service.name}
+              class:list={["card service-card group flex h-full flex-col p-6", i % 2 === 1 && "tilt-right"]}
+            >
+              <span class="icon-chip">
+                <ServiceIcon name={service.icon} />
+              </span>
+              <h3 class="mt-4 text-lg">{service.name}</h3>
+              <p class="mt-2 text-sm leading-relaxed text-[var(--text)]">{service.blurb}</p>
+              <span class="book-cta mt-4 inline-flex items-center gap-1.5 text-sm font-semibold text-[var(--orange-dark)]">
+                {dict.services.bookThisService}
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                  <path d="M5 12h14M13 6l6 6-6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+                </svg>
+              </span>
+            </a>
+          </Reveal>
+        ))
+      }
+    </ul>
+  </Section>
+
+  <MiniCta
+    headline={dict.miniCta.afterServices.headline}
+    callLabel={`${dict.header.call} ${BUSINESS.phone.display}`}
+    phoneHref={BUSINESS.phone.href}
+    secondaryText={dict.miniCta.afterServices.secondaryText}
+    secondaryHref="#book"
+  />
+
+  <!-- ============================ REVIEWS ============================ -->
+  <Section
+    id="reviews"
+    eyebrow={dict.reviews.eyebrow}
+    title={dict.reviews.title}
+    subtitle={dict.reviews.subtitle}
+  >
+    <div class="mt-6 flex items-center justify-center gap-3">
+      <span class="text-2xl font-bold text-[var(--text-strong)]">{BUSINESS.rating.value}</span>
+      <span class="flex text-[var(--orange)]" aria-hidden="true">★★★★★</span>
+      <span class="text-[var(--text)]">{fmt(dict.reviews.reviewsOnGoogle, { count: BUSINESS.rating.count })}</span>
+    </div>
+
+    <div class="mt-10">
+      <ReviewsCarousel client:visible lang={lang} />
+    </div>
+
+    <div class="mt-10 text-center">
+      <a href={BUSINESS.gbpReviewUrl} target="_blank" rel="noopener" class="btn btn-outline-navy">
+        {dict.reviews.readAllButton}
+      </a>
+    </div>
+  </Section>
+
+  <MiniCta
+    headline={dict.miniCta.afterReviews.headline}
+    callLabel={`${dict.header.call} ${BUSINESS.phone.display}`}
+    phoneHref={BUSINESS.phone.href}
+  />
+
+  <!-- ============================ WHY CHOOSE US ============================ -->
+  <Section
+    id="why"
+    eyebrow={dict.why.eyebrow}
+    title={dict.why.title}
+    subtitle={dict.why.subtitle}
+    tint
+  >
+    <div class="mt-12 grid gap-6 sm:grid-cols-2">
+      {
+        dict.why.items.map((item, i) => (
+          <Reveal delay={(i % 2) * 0.08} client:visible>
+            <div class="card lift-card flex h-full items-start gap-4 p-6">
+              <span class="icon-chip shrink-0">
+                {item.icon === "estimate" && (
+                  <svg width="26" height="26" viewBox="0 0 24 24" fill="none"><path d="M8 4h8l1 16H7L8 4Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" /><path d="M10 9h4M10 13h4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" /></svg>
+                )}
+                {item.icon === "shield" && (
+                  <svg width="26" height="26" viewBox="0 0 24 24" fill="none"><path d="M12 3l7 3v5c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6l7-3Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" /><path d="M9 12l2 2 4-4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" /></svg>
+                )}
+                {item.icon === "home" && (
+                  <svg width="26" height="26" viewBox="0 0 24 24" fill="none"><path d="M4 11l8-6 8 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" /><path d="M6 10v9h12v-9" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" /></svg>
+                )}
+                {item.icon === "chat" && (
+                  <svg width="26" height="26" viewBox="0 0 24 24" fill="none"><path d="M5 5h14v10H9l-4 4V5Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" /></svg>
+                )}
+              </span>
+              <div>
+                <h3 class="text-lg">{item.title}</h3>
+                <p class="mt-1.5 text-[var(--text)]">{item.body.replace("{year}", String(BUSINESS.foundingYear))}</p>
+              </div>
+            </div>
+          </Reveal>
+        ))
+      }
+    </div>
+  </Section>
+
+  <!-- ============================ APPOINTMENT FORM ============================ -->
+  <section id="book" class="section-y">
+    <div class="container-x grid items-start gap-10 lg:grid-cols-2">
+      <div class="lg:pt-4">
+        <span class="eyebrow">{dict.book.eyebrow}</span>
+        <h2 class="mt-3 text-3xl sm:text-4xl">{dict.book.title}</h2>
+        <p class="mt-3 text-lg text-[var(--text)]">
+          {dict.book.body}
+        </p>
+        <p class="mt-6 text-sm md:text-base text-[var(--text)]">
+          {dict.book.preferToTalk}
+          <a href={BUSINESS.phone.href} class="font-semibold text-[var(--orange-dark)]">
+            {BUSINESS.phone.display}</a>.
+        </p>
+      </div>
+
+      <AppointmentForm client:load lang={lang} />
+    </div>
+  </section>
+
+  <!-- ============================ FAQ ============================ -->
+  <Section
+    id="faq"
+    title={dict.faq.title}
+  >
+    <ul class="mx-auto mt-10 grid max-w-3xl list-none gap-2">
+      {
+        dict.faq.items.map((item) => (
+          <li>
+            <details class="faq card">
+              <summary class="faq-summary">
+                <span>{item.q}</span>
+                <svg class="faq-chevron" width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                  <path d="M7 10l5 5 5-5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+                </svg>
+              </summary>
+              <div class="faq-a">
+                <p>{item.a}</p>
+              </div>
+            </details>
+          </li>
+        ))
+      }
+    </ul>
+
+    {/* FAQPage schema, this locale's finalized Q&A only. */}
+    <script is:inline type="application/ld+json" set:html={JSON.stringify(faqSchema)} />
+  </Section>
+
+  <MiniCta
+    headline={dict.miniCta.afterFaq.headline}
+    callLabel={`${dict.header.call} ${BUSINESS.phone.display}`}
+    phoneHref={BUSINESS.phone.href}
+  />
+
+  <!-- ============================ CONTACT & HOURS ============================ -->
+  <Section
+    id="contact"
+    eyebrow={dict.contact.eyebrow}
+    title={dict.contact.title}
+    subtitle={dict.contact.subtitle}
+    tint
+    center={false}
+  >
+    <div class="mt-10 grid gap-8 lg:grid-cols-2">
+      <div class="card p-7">
+        <!-- Live open/closed status (set at build, refreshed client-side). -->
+        <span
+          id="hours-status"
+          data-open={status.open ? "true" : "false"}
+          class:list={[
+            "inline-flex items-center gap-2 rounded-full px-3 py-1 text-sm font-semibold",
+            status.open ? "bg-[var(--green)]/12 text-[var(--green)]" : "bg-[var(--line)] text-[var(--text)]",
+          ]}
+        >
+          <span id="hours-dot" class="inline-block h-2.5 w-2.5 rounded-full" style={`background: ${status.open ? "var(--green)" : "#9aa3b2"};`} aria-hidden="true"></span>
+          <span id="hours-status-text">
+            {status.open ? `${dict.contact.openNowPrefix} ${closesAt}` : dict.contact.closed}
+          </span>
+        </span>
+
+        <div class="mt-6 flex items-start gap-3">
+          <svg class="mt-0.5 shrink-0 text-[var(--orange-dark)]" width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M12 21s7-5.5 7-11a7 7 0 1 0-14 0c0 5.5 7 11 7 11Z" stroke="currentColor" stroke-width="1.8" />
+            <circle cx="12" cy="10" r="2.5" stroke="currentColor" stroke-width="1.8" />
+          </svg>
+          <div>
+            <p class="font-semibold text-[var(--text-strong)]">{BUSINESS.name}</p>
+            <p class="text-[var(--text)]">
+              {BUSINESS.address.street}<br />
+              {BUSINESS.address.city}, {BUSINESS.address.region} {BUSINESS.address.postalCode}
+            </p>
+            <a href={BUSINESS.mapDirectionsUrl} target="_blank" rel="noopener" class="mt-1 inline-block font-semibold text-[var(--orange-dark)] hover:underline">
+              {dict.contact.getDirections}
+            </a>
+          </div>
+        </div>
+
+        <div class="mt-4 flex items-center gap-3">
+          <svg class="shrink-0 text-[var(--orange-dark)]" width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M6.6 10.8a15.5 15.5 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.58 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.46.58 3.6a1 1 0 0 1-.25 1l-2.23 2.2Z" fill="currentColor"></path>
+          </svg>
+          <a href={BUSINESS.phone.href} class="font-semibold text-[var(--text-strong)] hover:text-[var(--orange-dark)]">
+            {BUSINESS.phone.display}
+          </a>
+        </div>
+
+        <h3 class="mt-6 mb-2 text-sm font-semibold uppercase tracking-wider text-[var(--text)]">{dict.contact.hoursHeading}</h3>
+        <HoursTable client:load lang={lang} />
+      </div>
+
+      <!-- Live Google Maps embed (owner-requested). Lazy-loaded so it stays
+           below the fold and off the critical path. The card's overflow-hidden
+           rounds the iframe corners; flex-1 stretches it to match the height
+           of the contact info card beside it. -->
+      <div class="card flex flex-col overflow-hidden">
+        <iframe
+          title={fmt(dict.contact.mapTitle, { name: BUSINESS.name, street: BUSINESS.address.street, city: BUSINESS.address.city, region: BUSINESS.address.region })}
+          src="https://maps.google.com/maps?q=Allancroft+149+Elm+Ave+Beaconsfield+QC&output=embed&z=16"
+          class="min-h-[320px] w-full flex-1 border-0"
+          loading="lazy"
+          referrerpolicy="no-referrer-when-downgrade"
+          allowfullscreen
+        ></iframe>
+        <div class="p-5 flex flex-col gap-3">
+          <a href={gbpPlaceUrl} target="_blank" rel="noopener noreferrer" class="btn btn-outline-navy w-full">
+            {fmt(dict.contact.readReviewsButton, { count: BUSINESS.rating.count })}
+          </a>
+          <a href={gbpPlaceUrl} target="_blank" rel="noopener noreferrer" class="btn btn-outline-navy w-full">
+            {dict.contact.openInMaps}
+          </a>
+        </div>
+      </div>
+    </div>
+  </Section>
+
+  <!-- ============================ CTA BAND ============================ -->
+  <section class="bg-[var(--navy)] text-white">
+    <div class="container-x flex flex-col items-center gap-6 py-16 text-center">
+      <h2 class="max-w-2xl text-3xl text-white sm:text-4xl">
+        {dict.ctaBand.title}
+      </h2>
+      <p class="max-w-xl text-lg text-white/80">
+        {dict.ctaBand.subtitle}
+      </p>
+      <div class="flex flex-col gap-3 sm:flex-row">
+        <a href={BUSINESS.phone.href} class="btn btn-primary">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M6.6 10.8a15.5 15.5 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.58 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.46.58 3.6a1 1 0 0 1-.25 1l-2.23 2.2Z" fill="currentColor"></path>
+          </svg>
+          {dict.header.call} {BUSINESS.phone.display}
+        </a>
+        <a href="#book" class="btn btn-outline">{dict.ctaBand.bookOnline}</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- Service cards pre-select the service in the form, then scroll to it.
+       Bound on astro:page-load (not just once) since the cards are fresh DOM
+       nodes after a language-toggle transition and need their own listeners. -->
+  <script>
+    document.addEventListener("astro:page-load", () => {
+      // Mirrors BOOK_SERVICE_EVENT in AppointmentForm.tsx.
+      const BOOK_SERVICE_EVENT = "allancroft:book-service";
+      document.querySelectorAll<HTMLAnchorElement>("a[data-book-service]").forEach((el) => {
+        el.addEventListener("click", () => {
+          const name = el.dataset.bookService;
+          if (name) window.dispatchEvent(new CustomEvent(BOOK_SERVICE_EVENT, { detail: name }));
+          // The href="#book" handles the smooth scroll.
+        });
+      });
+    });
+  </script>
+
+  <!-- Open/closed status is computed at build time, so on a static site it can
+       go stale. Refresh both the hero dot and the Contact status in the browser
+       from the same openStatus() helper.
+
+       Not define:vars: that mode never runs through Vite's bundler, so an
+       `import` inside it is left as literal, invalid text in the page (a
+       silent syntax error -- it never threw before because the server-
+       rendered initial value happened to already be correct). A plain
+       module script can import normally; lang is read from <html lang>
+       since Astro.props isn't available client-side. Runs on astro:page-load
+       so it also re-applies after a language-toggle transition. -->
+  <script>
+    import { openStatus } from "../../data/site";
+    import { en } from "../../i18n/en";
+    import { fr } from "../../i18n/fr";
+    import { formatTime } from "../../i18n/utils";
+
+    document.addEventListener("astro:page-load", () => {
+      const lang = document.documentElement.lang.startsWith("fr") ? "fr" : "en";
+      const dict = lang === "fr" ? fr : en;
+
+      const { open, closesAtMinutes } = openStatus();
+      const closesAtNow = closesAtMinutes !== null ? formatTime(closesAtMinutes, lang) : null;
+      const dotColor = open ? "var(--green)" : "#9aa3b2";
+
+      // Hero status pill.
+      const heroDot = document.getElementById("hero-status-dot");
+      const heroText = document.getElementById("hero-status-text");
+      if (heroText) heroText.textContent = open ? dict.hero.openNow : dict.hero.closedNow;
+      if (heroDot) heroDot.style.background = dotColor;
+
+      // Contact section status (includes today's closing time when open).
+      const dot = document.getElementById("hours-dot");
+      const text = document.getElementById("hours-status-text");
+      const wrap = document.getElementById("hours-status");
+      if (text) text.textContent = open ? `${dict.contact.openNowPrefix} ${closesAtNow}` : dict.contact.closed;
+      if (dot) dot.style.background = dotColor;
+      if (wrap) {
+        wrap.classList.toggle("bg-[var(--green)]/12", open);
+        wrap.classList.toggle("text-[var(--green)]", open);
+      }
+    });
+  </script>
+</Layout>

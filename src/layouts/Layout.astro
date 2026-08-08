@@ -1,0 +1,468 @@
+---
+// Self-hosted fonts via Fontsource (bundled, no Google Fonts hotlink).
+// Inter (variable) for body, Fredoka for the rounded display headings.
+import "@fontsource-variable/inter";
+import "@fontsource/fredoka/400.css";
+import "@fontsource/fredoka/500.css";
+import "@fontsource/fredoka/600.css";
+import "@fontsource/fredoka/700.css";
+// Montserrat: currently used on the homepage hero H1 only (--font-hero).
+import "@fontsource/montserrat/400.css";
+import "@fontsource/montserrat/600.css";
+import "@fontsource/montserrat/700.css";
+import "@fontsource/montserrat/800.css";
+import "@fontsource/montserrat/700-italic.css";
+import "@fontsource/montserrat/800-italic.css";
+import "../styles/global.css";
+import MobileMenu from "../components/MobileMenu.tsx";
+import Nap from "../components/Nap.astro";
+import {
+  BUSINESS,
+  NAV_ITEMS,
+  AREA_SERVED,
+  OPENING_HOURS_SPEC,
+  SITE_URL,
+} from "../data/site";
+import { en } from "../i18n/en";
+import { fr } from "../i18n/fr";
+import { localizedHref, type Locale } from "../i18n/utils";
+// Named `ViewTransitions` in Astro <5; renamed to `ClientRouter` in 5+ (this
+// project is on Astro 6). Same feature, just the current import name.
+import { ClientRouter } from "astro:transitions";
+
+interface Props {
+  lang: Locale;
+  /** Route with no leading/trailing slash and no locale prefix, e.g. "" for
+   * home, "privacy" for /privacy. Drives canonical + hreflang + the FR/EN
+   * toggle, so all three always agree on what the "same page" is. */
+  path: string;
+  title: string;
+  description: string;
+  /** Path to a 1200x630 OG image. TODO: create and reference a real one. */
+  ogImage?: string;
+  /** Set true on pages that shouldn't be indexed (e.g. 404). */
+  noindex?: boolean;
+}
+const { lang, path, title, description, ogImage = "/og-image.jpg", noindex = false } = Astro.props;
+
+const dict = lang === "fr" ? fr : en;
+const otherLang: Locale = lang === "fr" ? "en" : "fr";
+
+const enHref = SITE_URL + localizedHref(path, "en");
+const frHref = SITE_URL + localizedHref(path, "fr");
+const canonical = lang === "fr" ? frHref : enHref;
+const toggleHref = localizedHref(path, otherLang);
+const ogLocale = lang === "fr" ? "fr_CA" : "en_CA";
+
+const navItems = NAV_ITEMS.map((item) => ({ ...item, label: dict.nav[item.key] }));
+// Footer nav must work from any page, so anchors are made root-relative to
+// THIS language's homepage (e.g. "/fr/#services"), not just "#services".
+const homeHref = localizedHref("", lang);
+
+const year = new Date().getFullYear();
+
+// AutoRepair JSON-LD, values come from site.ts so they match the visible page.
+const jsonLd = {
+  "@context": "https://schema.org",
+  "@type": "AutoRepair",
+  name: BUSINESS.name,
+  image: SITE_URL + ogImage,
+  "@id": SITE_URL,
+  url: SITE_URL,
+  telephone: BUSINESS.phone.href.replace("tel:", ""),
+  priceRange: "$$",
+  inLanguage: ["en", "fr"],
+  // Authoritative external profile(s). Add Facebook/Instagram here if confirmed.
+  sameAs: [BUSINESS.gbpReviewUrl],
+  address: {
+    "@type": "PostalAddress",
+    streetAddress: BUSINESS.address.street,
+    addressLocality: BUSINESS.address.city,
+    addressRegion: BUSINESS.address.region,
+    postalCode: BUSINESS.address.postalCode,
+    addressCountry: BUSINESS.address.country,
+  },
+  geo: {
+    "@type": "GeoCoordinates",
+    latitude: BUSINESS.geo.lat,
+    longitude: BUSINESS.geo.lng,
+  },
+  areaServed: AREA_SERVED.map((name) => ({ "@type": "City", name })),
+  openingHoursSpecification: OPENING_HOURS_SPEC.map((s) => ({
+    "@type": "OpeningHoursSpecification",
+    dayOfWeek: s.days,
+    opens: s.opens,
+    closes: s.closes,
+  })),
+  // Must match the visible hero rating pill (4.3 / 53).
+  aggregateRating: {
+    "@type": "AggregateRating",
+    ratingValue: BUSINESS.rating.value,
+    reviewCount: BUSINESS.rating.count,
+  },
+};
+---
+
+<!doctype html>
+<html lang={lang === "fr" ? "fr-CA" : "en"} transition:name="root" transition:animate="none">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="icon" href="/favicon.ico" sizes="any" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <meta name="generator" content={Astro.generator} />
+    <ClientRouter />
+
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    {noindex && <meta name="robots" content="noindex" />}
+    <link rel="canonical" href={canonical} />
+
+    <!-- hreflang: both language versions, plus x-default per CLAUDE.md. -->
+    <link rel="alternate" hreflang="en" href={enHref} />
+    <link rel="alternate" hreflang="fr-CA" href={frHref} />
+    <link rel="alternate" hreflang="x-default" href={enHref} />
+
+    <!-- Open Graph -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content={BUSINESS.name} />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:image" content={SITE_URL + ogImage} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:locale" content={ogLocale} />
+
+    <!-- Twitter -->
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={title} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={SITE_URL + ogImage} />
+
+    <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />
+
+    <slot name="head" />
+  </head>
+
+  <body>
+    <a href="#main" class="skip-link">Skip to content</a>
+
+    <header id="site-header" class="site-header">
+      <div class="container-x grid grid-cols-[auto_1fr_auto] items-center gap-4 py-3">
+        <a href={homeHref} class="flex items-center gap-2.5 text-white" aria-label={dict.header.homeAriaLabel.replace("{name}", BUSINESS.name)}>
+          <span class="logo-mark" aria-hidden="true">A</span>
+          <span class="text-lg font-semibold leading-none" style="font-family: var(--font-display);">
+            {BUSINESS.name}
+          </span>
+        </a>
+
+        {/* Centered nav: Services/Reviews/About/FAQ/Contact, with FR/EN as the
+            last item. Sits in its own grid column so it's centered in the
+            header regardless of the logo/actions column widths, instead of
+            being right-aligned next to the Call button. */}
+        <nav class="hidden items-center justify-center gap-7 lg:flex" aria-label="Primary">
+          {
+            navItems.map((item) => (
+              <a href={item.href} class="nav-link text-sm font-medium text-white/85 transition hover:text-white">
+                {item.label}
+              </a>
+            ))
+          }
+          {/* Switches to the OTHER language's version of this same page.
+              transition:name pairs this link with its counterpart on the
+              other page so Astro can target the swap; transition:animate
+              keeps that swap a plain instant text change. */}
+          <a
+            href={toggleHref}
+            aria-label={dict.header.langSwitchAria}
+            data-lang-toggle
+            transition:name="lang-toggle"
+            transition:animate="none"
+            class="nav-link text-sm font-medium text-white/85 transition hover:text-white"
+          >
+            {dict.header.langSwitchLabel}
+          </a>
+        </nav>
+
+        {/* Right-aligned cluster: Call (desktop), hamburger (mobile). */}
+        <div class="flex items-center gap-4 justify-self-end">
+          <a href={BUSINESS.phone.href} class="btn btn-primary header-call-btn hidden sm:inline-flex !py-2 !px-3.5 !text-sm !min-h-0" aria-label={dict.header.call + " " + BUSINESS.phone.display}>
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="M6.6 10.8a15.5 15.5 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.58 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.46.58 3.6a1 1 0 0 1-.25 1l-2.23 2.2Z" fill="currentColor"></path>
+            </svg>
+            <span><span class="header-call-label">{dict.header.call} </span>{BUSINESS.phone.display}</span>
+          </a>
+          <div class="lg:hidden">
+            <MobileMenu client:load lang={lang} navItems={navItems} toggleHref={toggleHref} />
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <main id="main">
+      <slot />
+    </main>
+
+    <!-- Sticky bottom call bar: mobile-only, hidden while the hero is in view,
+         appears once the user scrolls past it (see #bottom-call-bar script). -->
+    <div id="bottom-call-bar" class="bottom-call-bar md:hidden" aria-hidden="true">
+      <a href={BUSINESS.phone.href} class="bottom-call-bar-btn" aria-label={`${dict.header.call} ${BUSINESS.name}`}>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path d="M6.6 10.8a15.5 15.5 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.58 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.46.58 3.6a1 1 0 0 1-.25 1l-2.23 2.2Z" fill="currentColor"></path>
+        </svg>
+        <span>{dict.header.call} {BUSINESS.phone.display}</span>
+      </a>
+    </div>
+
+    <footer class="bg-[var(--navy-deep)] text-white">
+      <div class="container-x grid gap-10 py-14 sm:grid-cols-2 lg:grid-cols-4">
+        <div class="sm:col-span-2">
+          <Nap variant="light" lang={lang} />
+
+          <div class="mt-2.5 flex items-center gap-2.5">
+            <svg class="shrink-0 text-white/70" width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="M12 21s7-5.5 7-11a7 7 0 1 0-14 0c0 5.5 7 11 7 11Z" stroke="currentColor" stroke-width="1.8" />
+              <circle cx="12" cy="10" r="2.5" stroke="currentColor" stroke-width="1.8" />
+            </svg>
+            <a
+              href="https://www.google.com/maps/place/Allancroft/@45.4332922,-73.8560632,17z/data=!3m1!4b1!4m6!3m5!1s0x41aacc4c03505377:0x514178b19ba9a0fa!8m2!3d45.4332922!4d-73.8560632!16s%2Fg%2F1td2m30b?entry=ttu&g_ep=EgoyMDI2MDYyNC4wIKXMDSoASAFQAw%3D%3D"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="font-semibold text-white transition hover:text-white/80"
+            >
+              {dict.footer.seeUsOnGoogle}
+            </a>
+          </div>
+        </div>
+
+        <nav aria-label="Footer" class="flex flex-col gap-2">
+          <h2 class="mb-2 text-sm font-semibold uppercase tracking-wider text-white/60">{dict.footer.explore}</h2>
+          {
+            navItems.map((item) => (
+              <a href={item.href.startsWith("#") ? `${homeHref}${item.href}` : item.href} class="nav-link w-fit text-white/80 transition hover:text-white">
+                {item.label}
+              </a>
+            ))
+          }
+        </nav>
+
+        <div class="flex flex-col gap-2">
+          <h2 class="mb-2 text-sm font-semibold uppercase tracking-wider text-white/60">{dict.footer.info}</h2>
+          <!-- TODO Phase 2: real privacy + accessibility pages -->
+          <a href={localizedHref("privacy", lang)} class="nav-link w-fit text-white/80 transition hover:text-white">{dict.footer.privacy}</a>
+          <a href={localizedHref("accessibility", lang)} class="nav-link w-fit text-white/80 transition hover:text-white">{dict.footer.accessibility}</a>
+          <a href={BUSINESS.gbpReviewUrl} target="_blank" rel="noopener" class="nav-link w-fit text-white/80 transition hover:text-white">
+            {dict.footer.reviewsOnGoogle}
+          </a>
+        </div>
+      </div>
+
+      <div class="border-t border-white/10">
+        <div class="container-x flex flex-col items-center justify-between gap-2 py-5 text-sm text-white/55 sm:flex-row">
+          <p>© {year} {dict.footer.legalName}. {dict.footer.rights}.</p>
+          <p>{BUSINESS.address.street}, {BUSINESS.address.city}, {BUSINESS.address.region}</p>
+        </div>
+      </div>
+    </footer>
+
+    <!-- Sticky-header condense after 40px. Re-queries the header inside the
+         handler (not cached once) because Astro's ClientRouter skips re-running
+         an inline script whose content is identical to one already run, so
+         this never re-executes after a language-toggle transition -- a
+         cached reference would go stale and point at the removed old page. -->
+    <script is:inline>
+      (() => {
+        const onScroll = () => {
+          const header = document.getElementById("site-header");
+          if (header) header.classList.toggle("is-scrolled", window.scrollY > 40);
+        };
+        onScroll();
+        window.addEventListener("scroll", onScroll, { passive: true });
+      })();
+    </script>
+
+    <!-- Bottom call bar visibility: hidden while the hero is on screen, shown
+         once it scrolls out of view. Re-wires the observer on every
+         astro:page-load (not just once) for the same reason as the scroll
+         script above -- ClientRouter dedupes identical inline scripts, so a
+         one-time IIFE would go stale after a language-toggle transition and
+         keep watching a hero element that no longer exists in the DOM. Pages
+         without a #hero (privacy, accessibility, 404) show the bar immediately
+         since there's nothing to scroll past. -->
+    <script is:inline>
+      document.addEventListener("astro:page-load", () => {
+        const bar = document.getElementById("bottom-call-bar");
+        if (!bar) return;
+        const hero = document.getElementById("hero");
+        if (!hero) {
+          bar.classList.add("is-visible");
+          bar.removeAttribute("aria-hidden");
+          return;
+        }
+        const observer = new IntersectionObserver(
+          ([entry]) => {
+            const visible = !entry.isIntersecting;
+            bar.classList.toggle("is-visible", visible);
+            if (visible) bar.removeAttribute("aria-hidden");
+            else bar.setAttribute("aria-hidden", "true");
+          },
+          { threshold: 0 }
+        );
+        observer.observe(hero);
+      });
+    </script>
+
+    <!-- Scroll position across the FR/EN toggle: ClientRouter scrolls new
+         pages to the top by default, which would feel like a real navigation
+         instead of an instant in-place language swap. Save scrollY right
+         before that one link is clicked, restore it once the new page is in
+         the DOM. Listens on astro:page-load (fires after every transition,
+         not just the first load) rather than relying on this script tag
+         re-running, since identical inline scripts are deduped across swaps. -->
+    <script is:inline>
+      document.addEventListener("astro:page-load", () => {
+        const toggle = document.querySelector("[data-lang-toggle]");
+        if (toggle) {
+          toggle.addEventListener("click", () => {
+            sessionStorage.setItem("scrollPos", String(window.scrollY));
+          });
+        }
+        const saved = sessionStorage.getItem("scrollPos");
+        if (saved !== null) {
+          sessionStorage.removeItem("scrollPos");
+          // `behavior: "instant"` is required here, not the legacy two-arg
+          // form: this site's CSS sets `scroll-behavior: smooth` globally
+          // (for in-page nav anchors), which the two-arg form inherits --
+          // it would visibly animate to position instead of snapping there.
+          window.scrollTo({ top: parseInt(saved, 10), left: 0, behavior: "instant" });
+        }
+      });
+    </script>
+
+    <style>
+      .skip-link {
+        position: absolute;
+        left: 12px;
+        top: -48px;
+        z-index: 100;
+        background: var(--orange);
+        color: #fff;
+        padding: 0.6rem 1rem;
+        border-radius: 8px;
+        transition: top 0.18s ease;
+      }
+      .skip-link:focus {
+        top: 12px;
+      }
+
+      /* Fixed so it overlays the hero. Transparent at the top of the page, then
+         solid navy with a shadow once scrolled past the hero top (~40px). */
+      .site-header {
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        z-index: 40;
+        background: transparent;
+        transition: box-shadow 0.25s ease, background-color 0.3s ease, padding 0.2s ease;
+      }
+      .site-header.is-scrolled {
+        background: var(--navy);
+        box-shadow: 0 6px 20px -10px rgba(0, 0, 0, 0.5);
+      }
+      .site-header.is-scrolled .container-x {
+        padding-block: 0.4rem;
+      }
+
+      /* The "Call" word drops, and the pill tightens up, below 480px so it
+         never grows wide enough to push the hamburger out of the header (it
+         did, on phones, before this rule) or wrap the number onto two lines. */
+      @media (max-width: 479px) {
+        .header-call-btn {
+          padding-inline: 0.55rem !important;
+          font-size: 0.6875rem !important;
+          gap: 0.3rem;
+          white-space: nowrap;
+        }
+        .header-call-btn svg {
+          width: 13px;
+          height: 13px;
+        }
+        .header-call-label {
+          display: none;
+        }
+      }
+
+      .logo-mark {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 34px;
+        height: 34px;
+        border-radius: 9px;
+        background: var(--orange);
+        color: #fff;
+        font-family: var(--font-display);
+        font-weight: 700;
+        font-size: 1.1rem;
+      }
+
+      /* Slim full-width sticky call bar. Off-screen by default, slides up once
+         JS confirms the hero has scrolled out of view (see script below).
+         Wrapped in @layer base so the md:hidden utility (which lives in
+         Tailwind's utilities layer) can actually win at desktop widths;
+         Tailwind v4 layers always beat unlayered rules regardless of
+         specificity, so an unlayered display:flex here would otherwise
+         override md:hidden at every viewport. Same issue as the h1-h4 rule
+         further up in global.css. */
+      @layer base {
+        .bottom-call-bar {
+          position: fixed;
+          left: 0;
+          right: 0;
+          bottom: 0;
+          z-index: 45;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          background: var(--navy-deep);
+          box-shadow: 0 -6px 20px -10px rgba(0, 0, 0, 0.5);
+          padding: 0.4rem 1rem calc(0.4rem + env(safe-area-inset-bottom));
+          transform: translateY(100%);
+          opacity: 0;
+          transition: transform 0.25s ease, opacity 0.25s ease;
+        }
+        .bottom-call-bar.is-visible {
+          transform: translateY(0);
+          opacity: 1;
+        }
+        body[data-menu-open] .bottom-call-bar {
+          display: none;
+        }
+      }
+      .bottom-call-bar-btn {
+        display: inline-flex;
+        width: 100%;
+        max-width: 320px;
+        align-items: center;
+        justify-content: center;
+        gap: 0.4rem;
+        background: var(--orange);
+        color: #fff;
+        font-weight: 700;
+        font-size: 0.875rem;
+        padding: 0.55rem 1rem;
+        border-radius: 999px;
+      }
+      .bottom-call-bar-btn svg {
+        width: 15px;
+        height: 15px;
+      }
+      .bottom-call-bar-btn:hover {
+        background: var(--orange-dark);
+      }
+    </style>
+  </body>
+</html>

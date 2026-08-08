@@ -1,0 +1,102 @@
+---
+import Layout from "../../layouts/Layout.astro";
+import { BUSINESS } from "../../data/site";
+import { en } from "../../i18n/en";
+import { fr } from "../../i18n/fr";
+import { fmt, localizedHref, type Locale } from "../../i18n/utils";
+
+interface Props {
+  lang: Locale;
+}
+const { lang } = Astro.props;
+const dict = lang === "fr" ? fr : en;
+const p = dict.privacyPage;
+
+const title = dict.meta.privacyTitle;
+const description = dict.meta.privacyDescription;
+---
+
+<Layout lang={lang} path="privacy" title={title} description={description}>
+  <section class="section-y">
+    <div class="container-x legal">
+      <span class="eyebrow">{dict.legalShared.eyebrow}</span>
+      <h1 class="mt-3 text-3xl sm:text-4xl">{p.h1}</h1>
+      <p class="mt-2 text-sm text-[var(--text)]">{p.effectiveDatePrefix} {p.effectiveDatePlaceholder}</p>
+
+      <p>
+        {fmt(p.intro, { name: BUSINESS.name })}
+      </p>
+
+      <h2>{p.collectHeading}</h2>
+      <p>{p.collectIntro}</p>
+      <ul>
+        {p.collectList.map((item) => <li>{item}</li>)}
+      </ul>
+      <p>{p.collectNote}</p>
+
+      <h2>{p.whyHeading}</h2>
+      <p>{p.whyBody}</p>
+
+      <h2>{p.storageHeading}</h2>
+      <p>{p.storageBody}</p>
+
+      <h2>{p.retentionHeading}</h2>
+      <p>{p.retentionBody}</p>
+
+      <h2>{p.cookiesHeading}</h2>
+      <p>{p.cookiesBody}</p>
+
+      <h2>{p.rightsHeading}</h2>
+      <p>{p.rightsBody}</p>
+
+      <h2>{p.officerHeading}</h2>
+      <p>{p.officerIntro}</p>
+      <ul>
+        <li>{p.officerName} {p.officerNamePlaceholder}</li>
+        <li>
+          {p.officerEmail} <a href={`mailto:${p.officerEmailPlaceholder}`}>{p.officerEmailPlaceholder}</a>
+        </li>
+        <li>
+          {p.officerPhone} <a href={BUSINESS.phone.href}>{BUSINESS.phone.display}</a>
+        </li>
+        <li>
+          {p.officerAddress} {BUSINESS.address.street}, {BUSINESS.address.city}, {BUSINESS.address.region}
+          {" "}{BUSINESS.address.postalCode}
+        </li>
+      </ul>
+
+      <h2>{p.changesHeading}</h2>
+      <p>{p.changesBody}</p>
+
+      <p class="mt-8">
+        <a href={localizedHref("", lang)} class="font-semibold text-[var(--orange-dark)]">{dict.legalShared.backToHome}</a>
+      </p>
+    </div>
+  </section>
+</Layout>
+
+<style>
+  .legal {
+    max-width: 760px;
+  }
+  .legal p {
+    margin-top: 1rem;
+    color: var(--text);
+    line-height: 1.7;
+  }
+  .legal h2 {
+    margin-top: 2.25rem;
+    font-size: 1.35rem;
+  }
+  .legal ul {
+    margin-top: 0.75rem;
+    padding-left: 1.25rem;
+    list-style: disc;
+    color: var(--text);
+    line-height: 1.7;
+  }
+  .legal a {
+    color: var(--orange-dark);
+    text-decoration: underline;
+  }
+</style>

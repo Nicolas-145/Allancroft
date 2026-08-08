@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://allancroft.ca/sitemap-index.xml
