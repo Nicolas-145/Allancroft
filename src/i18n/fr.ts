@@ -274,7 +274,7 @@ export const fr = {
     tireSeasonWord: "saison des pneus",
     tireSeasonQuestion: "C'est quand, la saison des pneus?",
     tireSeasonAnswer:
-      "Ça commence dès que le mercure passe le cap des 7 °C, habituellement de la fin octobre au début novembre pour les pneus d'hiver, et de la mi-avril à la fin avril pour les pneus d'été. Pendant ces périodes de pointe, on ouvre de 8 h 30 à 17 h 30 le samedi, au lieu de l'horaire habituel de 9 h à midi.",
+      "Ça commence dès que le mercure passe le cap des 7 °C, habituellement de la fin octobre au début novembre pour les pneus d'hiver, et de la mi-avril à la fin avril pour les pneus d'été. On est normalement fermé le samedi, mais pendant ces périodes de pointe, on ouvre de 9 h à midi.",
   },
 
   mobileMenu: {

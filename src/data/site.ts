@@ -78,26 +78,28 @@ export const HOURS: HoursRow[] = [
   { day: 3, open: t(8, 30), close: t(17) },
   { day: 4, open: t(8, 30), close: t(17) },
   { day: 5, open: t(8, 30), close: t(17) },
-  { day: 6, open: t(9), close: t(12) },
+  { day: 6, open: null, close: null },
   { day: 0, open: null, close: null },
 ];
 
-// openingHoursSpecification rows for JSON-LD. Saturday is listed here as the
-// standard 9:00-12:00 only. The tire-season extension below is triggered by
-// temperature, not a fixed calendar date, so it doesn't fit schema.org's
-// OpeningHoursSpecification model cleanly; encoding it here would risk the
-// structured data drifting out of sync with what's actually visible on a
-// given day. The visible hours table is the source of truth for the seasonal
-// exception; this schema stays the year-round baseline.
+// openingHoursSpecification rows for JSON-LD. Saturday is normally closed
+// year-round, so it's simply omitted (schema.org has no "closed" value; not
+// listing the day is the standard way to represent it). The tire-season
+// exception below is triggered by temperature, not a fixed calendar date, so
+// it doesn't fit schema.org's OpeningHoursSpecification model cleanly;
+// encoding it here would risk the structured data drifting out of sync with
+// what's actually visible on a given day. The visible hours table is the
+// source of truth for the seasonal exception; this schema stays the
+// year-round baseline.
 export const OPENING_HOURS_SPEC = [
   { days: ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"], opens: "08:30", closes: "17:00" },
-  { days: ["Saturday"], opens: "09:00", closes: "12:00" },
 ];
 
-// Bi-annual tire-swap rush: Saturday hours extend to 8:30-17:30. Owner says
-// the real trigger is temperature (below/above 7°C), not the calendar, so
-// these ranges are calendar approximations of that (fall swap ~late Oct-early
-// Nov, spring swap ~mid-to-late April) and may need yearly adjustment.
+// Bi-annual tire-swap rush: Saturday opens 9:00-12:00 instead of its normal
+// year-round closure. Owner says the real trigger is temperature (below/above
+// 7°C), not the calendar, so these ranges are calendar approximations of that
+// (fall swap ~late Oct-early Nov, spring swap ~mid-to-late April) and may need
+// yearly adjustment.
 const TIRE_SEASON_RANGES: { startMonth: number; startDay: number; endMonth: number; endDay: number }[] = [
   { startMonth: 10, startDay: 20, endMonth: 11, endDay: 10 }, // fall swap
   { startMonth: 4, startDay: 15, endMonth: 4, endDay: 30 }, // spring swap
@@ -113,10 +115,11 @@ export function isTireSeason(now: Date = new Date()): boolean {
   });
 }
 
-const SATURDAY_STANDARD_HOURS = { open: t(9), close: t(12) };
-const SATURDAY_TIRE_SEASON_HOURS = { open: t(8, 30), close: t(17, 30) };
+const SATURDAY_STANDARD_HOURS = { open: null, close: null };
+const SATURDAY_TIRE_SEASON_HOURS = { open: t(9), close: t(12) };
 
-/** Effective Saturday hours for a given moment: extended during tire season. */
+/** Effective Saturday hours for a given moment: closed year-round except
+ * during tire season, when we open 9:00 AM to 12:00 PM. */
 export function getSaturdayHours(now: Date = new Date()): { open: number | null; close: number | null } {
   return isTireSeason(now) ? SATURDAY_TIRE_SEASON_HOURS : SATURDAY_STANDARD_HOURS;
 }

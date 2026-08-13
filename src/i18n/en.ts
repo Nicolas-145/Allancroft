@@ -269,7 +269,7 @@ export const en = {
     tireSeasonWord: "tire season",
     tireSeasonQuestion: "When is tire season?",
     tireSeasonAnswer:
-      "Tire season is whenever the temperature crosses about 7°C, usually late October to early November for winter tires and mid-to-late April for summer tires. During those swap rushes, we're open 8:30 AM to 5:30 PM on Saturdays instead of the usual 9:00 AM to 12:00 PM.",
+      "Tire season is whenever the temperature crosses about 7°C, usually late October to early November for winter tires and mid-to-late April for summer tires. We're normally closed on Saturdays, but during those swap rushes we open 9:00 AM to 12:00 PM.",
   },
 
   mobileMenu: {
